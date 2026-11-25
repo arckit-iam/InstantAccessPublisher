@@ -8,6 +8,8 @@
 # MOTS DE PASSE DE DÉMONSTRATION, PUBLICS : ne jamais les reprendre hors de cette démo.
 #   alice / arc-demo-alice  (arc-admins, arc-readers)  -> rôles ARC_ADMIN, ARC_READER
 #   bob   / arc-demo-bob    (arc-readers)              -> rôle ARC_READER
+#   carol / arc-demo-carol  (arc-owner-DressMe)        -> rôle ARC_OWNER, périmètre : produit DressMe
+#     un groupe arc-owner-<produit> par produit dont l'utilisateur est responsable
 #   svc-product-manager, svc-identity-manager (arc-publishers) -> rôle ARC_PUBLISHER
 #     comptes de service des deux gestionnaires, mot de passe arc-demo-service
 #   svc-payroll-batch : compte de service d'un produit (comptes non utilisateurs)
@@ -35,6 +37,25 @@ sn: Durand
 givenName: Bob
 mail: bob@arc.local
 userPassword: arc-demo-bob
+
+dn: uid=carol,ou=people,dc=arc,dc=local
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+uid: carol
+cn: Carol Petit
+sn: Petit
+givenName: Carol
+mail: carol@arc.local
+userPassword: arc-demo-carol
+
+dn: cn=arc-owner-DressMe,ou=groups,dc=arc,dc=local
+objectClass: top
+objectClass: groupOfNames
+cn: arc-owner-DressMe
+description: Responsables du produit DressMe
+member: uid=carol,ou=people,dc=arc,dc=local
 
 dn: cn=arc-admins,ou=groups,dc=arc,dc=local
 objectClass: top
