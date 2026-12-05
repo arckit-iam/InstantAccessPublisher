@@ -31,11 +31,11 @@ Instant Access Provider (IAP) est une plateforme open source qui collecte, norma
 | Dépôt | Rôle |
 |---|---|
 | [`InstantAccessPublisher`](https://github.com/arckit-iam/InstantAccessPublisher) (ce dépôt) | Vitrine, vue d'ensemble, agent collecteur (`agent/`) |
-| [`arc-consolidator`](https://github.com/arckit-iam/arc-consolidator) | Consomme les événements bruts (`iam.raw.*`), les normalise et publie sur `arc.sync.*` |
+| [`arc-consolidator`](https://github.com/arckit-iam/arc-consolidator) | Adaptateur pour les sources qui ne publient pas le modèle commun (Active Directory, ISDS) : consomme les événements bruts (`iam.raw.*`), les normalise et publie sur `arc.sync.*` |
 | [`arc-publisher`](https://github.com/arckit-iam/arc-publisher) | Planifie les jobs de provisioning (REST + PostgreSQL) et publie les commandes sur `arc.provisioning.*` ; API protégée par jeton JWT |
 | [`arc-auth`](https://github.com/arckit-iam/arc-auth) | Émet les jetons JWT (RS256, 15 minutes) après authentification dans l'annuaire LDAP / Active Directory ; publie les clés publiques (JWKS) |
 | [`arc-agent-ad`](https://github.com/arckit-iam/arc-agent-ad) | Consomme `arc.provisioning.*` et exécute les opérations dans Active Directory |
-| [`arc-agent-openldap`](https://github.com/arckit-iam/arc-agent-openldap) | Consomme `arc.provisioning.*` et exécute les opérations dans un annuaire LDAP (OpenLDAP, Apache DS) ; publie en temps réel les changements de l'annuaire sur `iam.raw.ldap` |
+| [`arc-agent-openldap`](https://github.com/arckit-iam/arc-agent-openldap) | Consomme `arc.provisioning.*` et exécute les opérations dans un annuaire LDAP (OpenLDAP, Apache DS) ; publie en temps réel les changements de l'annuaire directement sur `arc.sync.*` |
 | [`product-manager`](https://github.com/arckit-iam/product-manager) (dossier `profile`) | Service métier : produits, profils (groupes) et comptes non utilisateurs (comptes de service) rattachés aux produits. API protégée par jeton JWT. Appelle `arc-publisher`, avec un compte de service, pour créer ou supprimer les groupes et comptes associés |
 | [`identity-manager`](https://github.com/arckit-iam/identity-manager) | Service métier : identités humaines et comptes utilisateurs rattachés à une identité. Même modèle de sécurité et de types de compte que `product-manager` |
 | [`arc-console`](https://github.com/arckit-iam/arc-console) | Console web : connexion par jeton JWT (`arc-auth`), gestion des produits, profils, identités et comptes |
@@ -48,13 +48,16 @@ Le dossier [`agent/`](agent/) contient l'agent collecteur : il lit les événeme
 ## Flux de données
 
 ```text
-Sources IAM (AD, RACF, ...)
+Sources IAM brutes (AD, ISDS, ...)
         |  agent collecteur
         v
    iam.raw.{source}
         |
         v
   arc-consolidator  -->  arc.sync.identity | arc.sync.assignment | arc.sync.entitlement
+                                      ^
+                                      |  publication directe, sans consolidateur
+                         Agent conforme (ex. arc-agent-openldap)
 
 arc-console --JWT--> product-manager / identity-manager
                          ^  (comptes découverts, classés par expression régulière)
@@ -81,7 +84,9 @@ product-manager / identity-manager --POST /jobs--> arc-publisher --> arc.provisi
 | `iam.raw.{source}` | Toute autre source interne |
 | `iam.raw.external.{vendor}` | Sources SaaS externes (prévu) |
 
-### `arc.sync.*` : événements consolidés (arc-consolidator vers consommateurs)
+### `arc.sync.*` : événements au modèle commun (contrat public)
+
+Publiés soit par `arc-consolidator` (sources brutes), soit directement par un agent conforme.
 
 | Topic | Domaine |
 |---|---|

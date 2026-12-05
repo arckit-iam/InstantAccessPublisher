@@ -37,7 +37,6 @@ services:
       - arc
       - iam.raw.activedirectory
       - iam.raw.isds
-      - iam.raw.ldap
       - arc.sync.identity
       - arc.sync.entitlement
       - arc.sync.assignment
@@ -87,9 +86,6 @@ services:
     environment:
       SPRING_KAFKA_CONSUMER_BOOTSTRAP_SERVERS: redpanda:9092
       SPRING_KAFKA_PRODUCER_BOOTSTRAP_SERVERS: redpanda:9092
-      IAM_TOPICS_LDAP: iam.raw.ldap
-      # Membre technique des groupes LDAP (compte de liaison de l'agent), sans assignation associee
-      IAM_LDAP_IGNORED_MEMBERS: uid=admin,ou=system
 
   arc-auth:
     # Émet les jetons JWT à partir des comptes de l'annuaire. Clé de signature éphémère
@@ -320,6 +316,9 @@ services:
       TARGET_SYSTEM: ldap://LDAP01
       ARC_AGENT_DRY_RUN: "false"
       ARC_AGENT_COLLECTION_ENABLED: "true"
+      # Membre technique des groupes LDAP (compte de liaison de l'agent), sans assignation associee.
+      # L'agent publie directement sur arc.sync.* : le consolidateur n'intervient pas pour le LDAP.
+      ARC_AGENT_COLLECTION_IGNORED_MEMBERS: uid=admin,ou=system
       ARC_AGENT_LDAP_URL: ldap://apacheds:10389
       ARC_AGENT_LDAP_BASE_DN: dc=arc,dc=local
       ARC_AGENT_LDAP_BIND_DN: uid=admin,ou=system
