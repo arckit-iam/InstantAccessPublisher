@@ -35,8 +35,8 @@ services:
     entrypoint: ["rpk", "-X", "brokers=redpanda:9092", "topic", "create"]
     command:
       - arc
+      # Topic technique de l'agent AD : le collecteur WEF y dépose les événements Windows bruts.
       - iam.raw.activedirectory
-      - iam.raw.isds
       - arc.sync.identity
       - arc.sync.entitlement
       - arc.sync.assignment
@@ -76,16 +76,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-
-  arc-consolidator:
-    image: ghcr.io/arckit-iam/arc-consolidator:stable
-    platform: linux/amd64
-    depends_on:
-      topics-init:
-        condition: service_completed_successfully
-    environment:
-      SPRING_KAFKA_CONSUMER_BOOTSTRAP_SERVERS: redpanda:9092
-      SPRING_KAFKA_PRODUCER_BOOTSTRAP_SERVERS: redpanda:9092
 
   arc-auth:
     # Émet les jetons JWT à partir des comptes de l'annuaire. Clé de signature éphémère
@@ -268,6 +258,8 @@ services:
       SPRING_KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
       TARGET_SYSTEM: ad://AD01
       ARC_AGENT_DRY_RUN: "true"
+      # Collecte : l'agent traduit les événements WEF (iam.raw.activedirectory) en arc.sync.*.
+      ARC_AGENT_COLLECTION_ENABLED: "true"
       # Valeurs fictives : inutilisées en mode simulation.
       AD_URL: ldaps://ad.example.com:636
       AD_BASE_DN: dc=example,dc=com

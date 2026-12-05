@@ -31,33 +31,31 @@ Instant Access Provider (IAP) est une plateforme open source qui collecte, norma
 | Dépôt | Rôle |
 |---|---|
 | [`InstantAccessPublisher`](https://github.com/arckit-iam/InstantAccessPublisher) (ce dépôt) | Vitrine, vue d'ensemble, agent collecteur (`agent/`) |
-| [`arc-consolidator`](https://github.com/arckit-iam/arc-consolidator) | Adaptateur pour les sources qui ne publient pas le modèle commun (Active Directory, ISDS) : consomme les événements bruts (`iam.raw.*`), les normalise et publie sur `arc.sync.*` |
+| [`arc-consolidator`](https://github.com/arckit-iam/arc-consolidator) | **Déprécié** : ses traductions ont été reprises par les agents (AD : `arc-agent-ad`). Conservé le temps de la transition |
 | [`arc-publisher`](https://github.com/arckit-iam/arc-publisher) | Planifie les jobs de provisioning (REST + PostgreSQL) et publie les commandes sur `arc.provisioning.*` ; API protégée par jeton JWT |
 | [`arc-auth`](https://github.com/arckit-iam/arc-auth) | Émet les jetons JWT (RS256, 15 minutes) après authentification dans l'annuaire LDAP / Active Directory ; publie les clés publiques (JWKS) |
-| [`arc-agent-ad`](https://github.com/arckit-iam/arc-agent-ad) | Consomme `arc.provisioning.*` et exécute les opérations dans Active Directory |
+| [`arc-agent-ad`](https://github.com/arckit-iam/arc-agent-ad) | Connecteur Active Directory : consomme `arc.provisioning.*` et exécute les opérations dans l'annuaire ; traduit les événements Windows relayés par WEF et les publie sur `arc.sync.*` (collecte à activer) |
 | [`arc-agent-openldap`](https://github.com/arckit-iam/arc-agent-openldap) | Consomme `arc.provisioning.*` et exécute les opérations dans un annuaire LDAP (OpenLDAP, Apache DS) ; publie en temps réel les changements de l'annuaire directement sur `arc.sync.*` |
 | [`product-manager`](https://github.com/arckit-iam/product-manager) (dossier `profile`) | Service métier : produits, profils (groupes) et comptes non utilisateurs (comptes de service) rattachés aux produits. API protégée par jeton JWT. Appelle `arc-publisher`, avec un compte de service, pour créer ou supprimer les groupes et comptes associés |
 | [`identity-manager`](https://github.com/arckit-iam/identity-manager) | Service métier : identités humaines et comptes utilisateurs rattachés à une identité. Même modèle de sécurité et de types de compte que `product-manager` |
 | [`arc-console`](https://github.com/arckit-iam/arc-console) | Console web : connexion par jeton JWT (`arc-auth`), gestion des produits, profils, identités et comptes |
 | [`arc-docs`](https://github.com/arckit-iam/arc-docs) | Documentation d'architecture, modèle abstrait, collecte, SOC |
 
-Le dossier [`agent/`](agent/) contient l'agent collecteur : il lit les événements à la source (WEF, DirSync/LDAP, webhook, syslog) et les publie sur `iam.raw.*`.
+Le dossier [`agent/`](agent/) contient le collecteur technique d'événements (WEF, DirSync/LDAP, webhook, syslog) : il dépose les événements bruts sur un topic technique de l'agent concerné, qui les traduit au modèle commun.
 
 ---
 
 ## Flux de données
 
 ```text
-Sources IAM brutes (AD, ISDS, ...)
-        |  agent collecteur
-        v
-   iam.raw.{source}
+Source (AD, LDAP, RH, achats, ...)
         |
         v
-  arc-consolidator  -->  arc.sync.identity | arc.sync.assignment | arc.sync.entitlement
-                                      ^
-                                      |  publication directe, sans consolidateur
-                         Agent conforme (ex. arc-agent-openldap)
+   Agent (connecteur de la source)   <-- traduit la source vers le contrat ARC
+        |
+        v
+  arc.sync.identity | arc.sync.assignment | arc.sync.entitlement   (contrat public)
+  arc.ref.{domaine}                                                (référentiels, prévu)
 
 arc-console --JWT--> product-manager / identity-manager
                          ^  (comptes découverts, classés par expression régulière)
@@ -75,18 +73,13 @@ product-manager / identity-manager --POST /jobs--> arc-publisher --> arc.provisi
 
 ## Convention de nommage des topics Kafka
 
-### `iam.raw.*` : événements bruts entrants
+### Topics techniques des agents
 
-| Topic | Source |
-|---|---|
-| `iam.raw.activedirectory` | Active Directory |
-| `iam.raw.racf` | RACF |
-| `iam.raw.{source}` | Toute autre source interne |
-| `iam.raw.external.{vendor}` | Sources SaaS externes (prévu) |
+Un agent peut avoir besoin d'un topic d'entrée qui lui est propre (par exemple `iam.raw.activedirectory`, où le collecteur WEF dépose les événements Windows bruts). Ces topics ne font pas partie du contrat : seuls les agents les lisent.
 
 ### `arc.sync.*` : événements au modèle commun (contrat public)
 
-Publiés soit par `arc-consolidator` (sources brutes), soit directement par un agent conforme.
+Publiés directement par les agents (`arc-agent-ad`, `arc-agent-openldap`, ou un agent écrit par le client).
 
 | Topic | Domaine |
 |---|---|
@@ -108,13 +101,13 @@ Les actions portées par un job sont `CREATE`, `MODIFY` et `DELETE`. Chaque év�
 
 ## arc-agent-{cible}
 
-Un agent est un composant autonome déployé côté système cible. Il consomme les topics `arc.provisioning.*` dans son propre consumer group, filtre par système cible et exécute les opérations (création de groupe, affectation, etc.). Un nouvel agent implémente un port de traitement des commandes ; [`arc-agent-ad`](https://github.com/arckit-iam/arc-agent-ad) (`ProvisioningHandlerPort`) sert d'implémentation de référence.
+Un agent est un composant autonome, le **connecteur** d'un système (annuaire, application, RH, achats, contrats...). Il fait le travail dans les deux sens : il **publie** sur le bus les changements de son système au format du contrat ARC (`arc.sync.*`), et il **exécute** les commandes de provisioning (`arc.provisioning.*`) adressées à son système, dans son propre consumer group, en filtrant par système cible. Il n'y a pas d'étape intermédiaire : l'agent est responsable de la traduction. Un agent est remplaçable ou modifiable par le client, tant qu'il respecte l'interface Kafka (voir le document 11 d'[arc-docs](https://github.com/arckit-iam/arc-docs)). [`arc-agent-ad`](https://github.com/arckit-iam/arc-agent-ad) (`ProvisioningHandlerPort`) sert d'implémentation de référence pour le provisioning.
 
 ---
 
 ## Démarrage rapide
 
-Un `docker compose` de démonstration ([`demo/`](demo/)) lance toute la chaîne en local : Redpanda, PostgreSQL, `arc-consolidator`, `arc-auth`, `arc-publisher`, `product-manager`, `identity-manager`, `arc-console`, `arc-agent-ad` et `arc-agent-openldap`. L'agent AD tourne en mode **dry-run** : il journalise les opérations sans toucher à un Active Directory, aucun AD n'est donc nécessaire. L'agent OpenLDAP écrit réellement dans un Apache Directory Server local (`dc=arc,dc=local`, `ou=people`, `ou=groups`) lancé par le même `docker compose`.
+Un `docker compose` de démonstration ([`demo/`](demo/)) lance toute la chaîne en local : Redpanda, PostgreSQL, `arc-auth`, `arc-publisher`, `product-manager`, `identity-manager`, `arc-console`, `arc-agent-ad` et `arc-agent-openldap`. L'agent AD tourne en mode **dry-run** : il journalise les opérations sans toucher à un Active Directory, aucun AD n'est donc nécessaire. L'agent OpenLDAP écrit réellement dans un Apache Directory Server local (`dc=arc,dc=local`, `ou=people`, `ou=groups`) lancé par le même `docker compose`.
 
 Prérequis : Docker avec Compose v2. Les services ARC utilisent les images stables publiées sur GHCR (`ghcr.io/arckit-iam/<service>:stable`, architecture `linux/amd64`, émulée sur les machines ARM). `product-manager`, `identity-manager` et `arc-console` sont, tant qu'aucune version stable n'est publiée, construits depuis leurs dépôts (`docker compose up -d --build` ; ajouter `COMPOSE_BAKE=false` si la construction échoue sur `bake`).
 
@@ -126,7 +119,7 @@ docker compose -f demo/docker-compose.yml up -d
 docker compose -f demo/docker-compose.yml exec -T redpanda \
   rpk topic produce iam.raw.activedirectory < demo/ad-event.jsonl
 
-# 3. Lire l'événement normalisé produit par arc-consolidator
+# 3. Lire l'événement normalisé produit par arc-agent-ad
 docker compose -f demo/docker-compose.yml exec -T redpanda \
   rpk topic consume arc.sync.identity -o start -n 1
 
