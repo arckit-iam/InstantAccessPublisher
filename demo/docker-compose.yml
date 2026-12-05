@@ -161,6 +161,11 @@ services:
       ARC_AUTH_PASSWORD: arc-demo-service
       ARC_PUBLISHER_URL: http://arc-publisher:8081
       ARC_PUBLISHER_TARGET_SYSTEM: ldap://LDAP01
+      # Annuaires cibles : 1, 2 ou plusieurs, selon le déploiement. L'annuaire ci-dessus est toujours présent
+      # et sert de défaut ; chaque entrée ARC_DIRECTORIES_TARGETS_<n>_* en ajoute un autre (ne pas répéter le défaut).
+      # Pour n'en garder qu'un, supprimer ces lignes ; pour en ajouter, incrémenter <n> (ex. scim://okta).
+      ARC_DIRECTORIES_TARGETS_0_ID: ad://AD01
+      ARC_DIRECTORIES_TARGETS_0_LABEL: Active Directory siège
       # Ordres publiés sur le topic arc.orders (canal api : POST /orders sur arc-publisher).
       ARC_ORDERS_CHANNEL: kafka
       ARC_ORDERS_TOPIC: arc.orders
@@ -205,6 +210,11 @@ services:
       ARC_AUTH_PASSWORD: arc-demo-service
       ARC_PUBLISHER_URL: http://arc-publisher:8081
       ARC_PUBLISHER_TARGET_SYSTEM: ldap://LDAP01
+      # Annuaires cibles : 1, 2 ou plusieurs, selon le déploiement. L'annuaire ci-dessus est toujours présent
+      # et sert de défaut ; chaque entrée ARC_DIRECTORIES_TARGETS_<n>_* en ajoute un autre (ne pas répéter le défaut).
+      # Pour n'en garder qu'un, supprimer ces lignes ; pour en ajouter, incrémenter <n> (ex. scim://okta).
+      ARC_DIRECTORIES_TARGETS_0_ID: ad://AD01
+      ARC_DIRECTORIES_TARGETS_0_LABEL: Active Directory siège
       # Ordres publiés sur le topic arc.orders (canal api : POST /orders sur arc-publisher).
       ARC_ORDERS_CHANNEL: kafka
       ARC_ORDERS_TOPIC: arc.orders

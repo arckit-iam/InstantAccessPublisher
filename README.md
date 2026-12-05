@@ -38,7 +38,7 @@ Instant Access Provider (IAP) est une plateforme open source qui collecte, norma
 | [`arc-agent-openldap`](https://github.com/arckit-iam/arc-agent-openldap) | Consomme `arc.provisioning.*` et exécute les opérations dans un annuaire LDAP (OpenLDAP, Apache DS) ; publie en temps réel les changements de l'annuaire sur `iam.raw.ldap` |
 | [`product-manager`](https://github.com/arckit-iam/product-manager) (dossier `profile`) | Service métier : produits, profils (groupes) et comptes non utilisateurs (comptes de service) rattachés aux produits. API protégée par jeton JWT. Appelle `arc-publisher`, avec un compte de service, pour créer ou supprimer les groupes et comptes associés |
 | [`identity-manager`](https://github.com/arckit-iam/identity-manager) | Service métier : identités humaines et comptes utilisateurs rattachés à une identité. Même modèle de sécurité et de types de compte que `product-manager` |
-| [`arc-console`](https://github.com/arckit-iam/arc-console) | Console web : connexion par jeton JWT (`arc-auth`), gestion des produits, profils, identités et comptes. Remplace `arc-gateway` et `arc-gateway-frontend-node` (abandonnés) |
+| [`arc-console`](https://github.com/arckit-iam/arc-console) | Console web : connexion par jeton JWT (`arc-auth`), gestion des produits, profils, identités et comptes |
 | [`arc-docs`](https://github.com/arckit-iam/arc-docs) | Documentation d'architecture, modèle abstrait, collecte, SOC |
 
 Le dossier [`agent/`](agent/) contient l'agent collecteur : il lit les événements à la source (WEF, DirSync/LDAP, webhook, syslog) et les publie sur `iam.raw.*`.
