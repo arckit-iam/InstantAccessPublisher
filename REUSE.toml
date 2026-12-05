@@ -8,10 +8,3 @@ path = "**"
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Dédale Solutions"
 SPDX-License-Identifier = "EUPL-1.2"
-
-# Documentation : CC-BY-4.0.
-[[annotations]]
-path = "agent/docs/**"
-precedence = "closest"
-SPDX-FileCopyrightText = "2026 Dédale Solutions"
-SPDX-License-Identifier = "CC-BY-4.0"

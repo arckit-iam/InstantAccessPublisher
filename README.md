@@ -183,4 +183,4 @@ Les contributions sont les bienvenues : voir [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Copyright © 2026 Dédale Solutions
 
-Le code est distribué sous la licence [EUPL-1.2](LICENSE) (European Union Public Licence v. 1.2). La documentation (`agent/docs/`) est sous licence CC-BY-4.0. La conformité est vérifiable avec [REUSE](https://reuse.software).
+Le code est distribué sous la licence [EUPL-1.2](LICENSE) (European Union Public Licence v. 1.2). La documentation (dépôt `arc-docs`) est sous licence CC-BY-4.0. La conformité est vérifiable avec [REUSE](https://reuse.software).
